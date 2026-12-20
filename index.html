@@ -437,6 +437,7 @@ addEventListener('error',e=>toast('Error: '+(e.message||''),true));
 $('fecha').value=today();
 resetForm();
 {const hs=LS.get('hist',null);if(hs)setHist(histFromRows(hs))}
+{const m=/^#conectar=(.+)$/.exec(location.hash);if(m){const u=decodeURIComponent(m[1]);if(/^https:\/\/script\.google\.com\//.test(u)){LS.set('url',u);toast('Planilla conectada')}history.replaceState(null,'',location.pathname)}}
 $('surl').value=surl();
 $('bsurl').onclick=async()=>{const u=$('surl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('Ese link no es de un script de Google',true);return}LS.set('url',u);lastOk=0;$('sinfo').textContent='Probando…';await pull();await flush();$('sinfo').textContent=lastOk?`Conectada. Histórico: ${H.length} caravanas.`:'No pude conectar. Revisá el link y que haya señal.';syncLbl()};
 syncLbl();pull().then(flush);
