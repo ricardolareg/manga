@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manga – carga de hacienda</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00463c">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="Formulario de manga para cargar hacienda animal por animal con botones grandes: caravana con búsqueda al tipear, peso, dientes, condición corporal, capado, sanidad, estado y cuadro donde se larga. Muestra el último dato y las alertas de cada caravana, arma el stock por cuadro y exporta la jornada como planilla. Parecido a un registro ganadero o planilla de corral.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1714);--ink:light-dark(#111814,#eef3f0);--mut:light-dark(#55605a,#9fb0a7);
+--top:#00463c;--topink:#ffffff;--lime:#e6f5c8;--line:light-dark(#d5ddd8,#2a3a33);
+--btn:light-dark(#eef2ef,#1b2823);--on:#00463c;--onink:#fff;--warn:#ff6f59;--warnbg:light-dark(#ffe6e0,#3a1d17);
+--doubt:light-dark(#fff4d6,#33290f);--doubtink:light-dark(#6b4e00,#f3d27a);--ok:#1d7a4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+header{background:var(--top);color:var(--topink);padding:12px 16px 0;position:sticky;top:0;z-index:5}
+.hrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:760px;margin:auto}
+header h1{font-size:22px;flex:1 1 auto}
+#cnt{font-weight:600;font-size:15px;white-space:nowrap}
+#car::placeholder{text-transform:none;font-size:20px;font-weight:400}
+#sync{font-size:13px;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:99px}
+nav{display:flex;max-width:760px;margin:8px auto 0;overflow-x:auto}
+nav button{flex:1;background:none;border:0;color:var(--lime);font:600 16px Inter,sans-serif;padding:12px 8px;border-bottom:4px solid transparent;min-height:48px;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:var(--warn)}
+main{max-width:760px;margin:auto;padding:12px 14px 140px}
+section.v{display:none}section.v.on{display:block}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0 4px;color:var(--mut);font-size:15px}
+.bar input{width:auto}
+.f{border-top:1px solid var(--line);padding:14px 0 12px;scroll-margin-top:110px}
+.f>label,.f>.lb{display:block;font:700 15px Inter,sans-serif;color:var(--mut);margin-bottom:8px}
+input,textarea,select{font:inherit;font-size:18px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--warn);outline-offset:1px}
+#car{font:700 30px "Inter Tight",sans-serif;text-transform:uppercase;letter-spacing:.02em;padding:14px}
+#peso{font:700 34px "Inter Tight",sans-serif;padding:14px}
+.g{display:flex;flex-wrap:wrap;gap:8px}
+.g button,.b{font:600 18px Inter,sans-serif;min-height:56px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--btn);color:var(--ink);flex:1 1 auto}
+.g.n button{flex:1 0 56px}
+.g button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--onink)}
+.g button.add{flex:0 0 auto;background:none;border-style:dashed;color:var(--mut)}
+#sug{display:grid;gap:6px;margin-top:8px}
+#sug button{display:flex;justify-content:space-between;gap:10px;text-align:left;font:600 20px Inter,sans-serif;min-height:58px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--btn);color:var(--ink)}
+#sug button span{font:400 14px Inter,sans-serif;color:var(--mut);align-self:center;text-align:right}
+#sug button.new{border-style:dashed}
+.card{margin-top:10px;border-radius:12px;padding:12px 14px;background:var(--btn);font-size:16px}
+.card b{font-size:20px}
+.al{background:var(--warnbg);border-left:6px solid var(--warn);border-radius:10px;padding:10px 12px;margin-top:8px;font-weight:600}
+.du{background:var(--doubt);color:var(--doubtink);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
+.diff{font-size:16px;color:var(--mut);margin-top:6px}
+.hide{display:none!important}
+#save{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:6}
+#save .in{max-width:760px;margin:auto;display:flex;gap:8px}
+#go{flex:1;font:700 22px "Inter Tight",sans-serif;min-height:64px;border:0;border-radius:14px;background:var(--on);color:#fff}
+#clr{flex:0 0 auto;min-height:64px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--btn);color:var(--ink);font:600 16px Inter,sans-serif}
+#toast{position:fixed;left:50%;top:120px;font-size:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}
+#toast.s{opacity:1}#toast.e{background:var(--warn);color:#fff}
+.rows{display:grid;gap:6px;margin-top:10px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px}
+.row b{font-size:18px}.row small{color:var(--mut);display:block}
+.row button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:600 14px Inter,sans-serif}
+.row .del.arm{background:var(--warn);color:#fff;border-color:var(--warn)}
+.big{font:700 40px "Inter Tight",sans-serif;line-height:1}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.kp div{border-top:4px solid var(--on);padding-top:6px}.kp small{color:var(--mut)}
+.cu{margin:10px 0}.cu .lbar{height:12px;background:var(--on);border-radius:6px;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+p.n{color:var(--mut);font-size:15px}
+textarea{min-height:120px;font:13px/1.4 ui-monospace,monospace}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="hrow"><h1>Manga</h1><span id="cnt">Hoy: 0</span><span id="sync">Cargando…</span></div>
+ <nav role="tablist">
+  <button role="tab" data-v="carga" aria-selected="true">Carga</button>
+  <button role="tab" data-v="jornada" aria-selected="false">Jornada</button>
+  <button role="tab" data-v="stock" aria-selected="false">Stock</button>
+  <button role="tab" data-v="animal" aria-selected="false">Animal</button>
+  <button role="tab" data-v="datos" aria-selected="false">Planilla</button>
+ </nav>
+</header>
+<main>
+
+<section class="v on" id="v-carga">
+ <div class="bar"><label for="fecha">Fecha del trabajo</label><input type="date" id="fecha"><span id="editing" class="hide"></span></div>
+
+ <div class="f" id="s-car">
+  <label for="car">1 · Caravana</label>
+  <input id="car" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Tipeá el número">
+  <div id="sug"></div>
+  <div id="info"></div>
+  <div id="nuevo" class="hide">
+   <div class="lb" style="margin-top:10px">Animal nuevo: color de caravana (opcional)</div>
+   <div class="g" id="g-tipo"></div>
+   <div style="margin-top:8px"><input id="excar" placeholder="Si le cambiaste la caravana: ¿cuál tenía antes?" autocomplete="off"></div>
+  </div>
+ </div>
+
+ <div class="f" id="s-peso">
+  <label for="peso">2 · Peso (kg, entero)</label>
+  <input id="peso" inputmode="numeric" autocomplete="off" placeholder="—">
+  <div class="diff" id="pdiff"></div>
+ </div>
+
+ <div class="f" id="s-sexo">
+  <div class="lb">3 · Sexo y categoría <span style="font-weight:400">(según el sexo aparecen capado o ubre/preñez)</span></div>
+  <div class="g" id="g-sexo"></div>
+  <div id="sexwarn" class="al hide"></div>
+  <div class="g" id="g-cat" style="margin-top:8px"></div>
+ </div>
+
+ <div class="f" id="s-dien">
+  <div class="lb">4 · Dientes</div>
+  <div class="g" id="g-dien"></div>
+ </div>
+
+ <div class="f" id="s-cc">
+  <div class="lb">5 · Condición corporal</div>
+  <div class="g n" id="g-cc"></div>
+ </div>
+
+ <div class="f" id="s-capa">
+  <div class="lb">6 · Capado</div>
+  <div class="g" id="g-capa"></div>
+ </div>
+
+ <div class="f" id="s-san">
+  <div class="lb">7 · Sanidad <span style="font-weight:400">(quedan prendidos hasta que los apagues)</span></div>
+  <div class="g" id="g-san"></div>
+ </div>
+
+ <div class="f" id="s-hem">
+  <div class="lb">8 · Hembra</div>
+  <div class="g" id="g-hem"></div>
+ </div>
+
+ <div class="f" id="s-est">
+  <div class="lb">9 · Estado</div>
+  <div class="g" id="g-est"></div>
+  <div class="g hide" id="g-baja" style="margin-top:8px"></div>
+  <input id="estdesc" class="hide" style="margin-top:8px" placeholder="Descripción (qué tiene, qué se le dio…)" autocomplete="off">
+ </div>
+
+ <div class="f" id="s-obs">
+  <label for="obs">10 · Observación</label>
+  <input id="obs" autocomplete="off" placeholder="Opcional">
+  <label for="alerta" style="display:block;font:700 15px Inter,sans-serif;color:var(--mut);margin:12px 0 8px">Alerta para la próxima vez</label>
+  <input id="alerta" autocomplete="off" placeholder="Ej.: revisar pata, tactar, vender">
+ </div>
+
+ <div class="f" id="s-cua">
+  <div class="lb">11 · Largar a <span style="font-weight:400">(queda fijo)</span></div>
+  <div class="g" id="g-cua"></div>
+ </div>
+</section>
+
+<section class="v" id="v-jornada">
+ <div class="bar"><span id="jtit"></span></div>
+ <div class="kp" id="jkp"></div>
+ <div class="rows" id="jrows"></div>
+</section>
+
+<section class="v" id="v-stock">
+ <h2 style="font-size:28px;margin-top:8px" id="stit">Stock</h2>
+ <p class="n">Sale del último registro de cada caravana. Los que todavía no pasaron por la app cuentan como "solo histórico" hasta la próxima encerrada.</p>
+ <div class="kp" id="skp"></div>
+ <h3 style="margin-top:16px">Por cuadro</h3>
+ <div id="scua"></div>
+ <h3 style="margin-top:16px">Todavía no pasaron por la manga en la app</h3>
+ <p class="n" id="snov"></p>
+</section>
+
+<section class="v" id="v-animal">
+ <div class="f" style="border:0"><label for="acar">Buscar caravana</label><input id="acar" autocomplete="off" autocapitalize="characters" placeholder="Número"><div id="asug" class="rows"></div></div>
+ <div id="aout"></div>
+</section>
+
+<section class="v" id="v-datos">
+ <h2 style="font-size:28px;margin-top:8px">Planilla</h2>
+ <p class="n">Una fila por animal y por pasada. Copiala y pegala en Excel o en Google Sheets.</p>
+ <div class="g" id="g-exp"><button data-x="hoy" aria-pressed="true">Esta jornada</button><button data-x="todo" aria-pressed="false">Todo lo cargado</button></div>
+ <div class="g" style="margin-top:8px"><button id="bcopy" class="b">Copiar</button><button id="bdown" class="b">Descargar .csv</button></div>
+ <textarea id="tsv" readonly style="margin-top:10px"></textarea>
+ <h3 style="margin-top:20px">Conexión con la planilla de Google</h3>
+ <p class="n">Pegá acá una sola vez el link del script de tu planilla "Hacienda – Manga". Con eso baja el histórico y sube lo que cargues cuando haya señal.</p>
+ <input id="surl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+ <div class="g" style="margin-top:8px"><button id="bsurl" class="b">Guardar link y sincronizar</button></div>
+ <p class="n" id="sinfo"></p>
+ <h3 style="margin-top:20px">Remedios y cuadros</h3>
+ <p class="n">Para agregar uno, tocá "+ agregar" en el formulario. Para sacar uno de la lista, tocalo acá.</p>
+ <div class="g" id="g-rmrem"></div>
+ <div class="g" id="g-rmcua" style="margin-top:8px"></div>
+ <p class="n" id="dinfo"></p>
+</section>
+</main>
+
+<div id="save"><div class="in"><button id="clr">Limpiar</button><button id="go">Guardar y siguiente</button></div></div>
+<div id="toast" role="status"></div>
+
+<div id="dlg" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px">
+ <div id="dform" style="background:var(--bg);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:420px">
+  <label for="dinp" id="dlab" style="display:block;font-weight:700;margin-bottom:8px"></label>
+  <input id="dinp" autocomplete="off">
+  <div class="g" style="margin-top:12px"><button type="button" id="dno">Cancelar</button><button type="button" id="dok" aria-pressed="true">Agregar</button></div>
+ </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('manga:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('manga:'+k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dmy=iso=>iso?iso.split('-').reverse().join('/'):'';
+const toIso=s=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s||'');return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+const SEXO=[['M','Macho'],['H','Hembra']];
+const CATS={M:['Ternero','Novillito','Novillo','Torito','Toro'],H:['Ternera','Vaquillona','Vaca']};
+const DIEN=['Leche','2 dientes','4 dientes','6 dientes','Boca llena','Medio diente','Sin dientes'];
+const CC=['1','1,5','2','2,5','3','3,5','4','4,5','5'];
+const CAPA=['Capado hoy','Ya estaba capado','Entero'];
+const HEM=['Ubre hinchada','Preñada','Vacía','Con cría al pie'];
+const EST=['Sano','Enfermo','Baja'];
+const BAJA=['Muerte','Venta','Faena','Perdida'];
+const TIPOS=['OFICIAL','AMARILLA','NARANJA','FORASTERA','OTRA'];
+const DEF_REM=['Ivermectina','Ricomax','Vacuna triple','Mosca rociada','Caravana de mosca'];
+
+let H=[],HMAP=new Map(),CAMB=[],DGEN=[];
+let cfg=LS.get('cfg',{rem:DEF_REM.slice(),cua:[]});
+let recs=new Map(Object.entries(LS.get('recs',{})));
+let pend=new Set(LS.get('pend',[]));
+let st=LS.get('sticky',{san:[],cua:'',fecha:''});
+let db=null,dbOk=false,expMode='hoy';
+let F={};
+
+function resetForm(keep){F={id:null,fecha:$('fecha').value||today(),car:'',nuevo:false,tipo:'',excar:'',peso:'',sexo:'',cat:'',dien:'',cc:'',capa:'',san:st.san.slice(),hem:[],est:'Sano',baja:'',estdesc:'',obs:'',alerta:'',cua:st.cua};
+ ['car','excar','peso','estdesc','obs','alerta'].forEach(i=>$(i).value='');$('sug').innerHTML='';$('info').innerHTML='';$('pdiff').textContent='';
+ $('editing').classList.add('hide');$('go').textContent='Guardar y siguiente';drawForm();}
+
+const SIG={};
+function grp(id,opts,key,multi,after){
+ const el=$(id);const sig=JSON.stringify(opts)+(after||'');
+ if(SIG[id]===sig){for(const b of el.children){if(b.dataset.v===undefined)continue;const v=b.dataset.v;b.setAttribute('aria-pressed',multi?F[key].includes(v):F[key]===v)}return}
+ SIG[id]=sig;
+ el.innerHTML=opts.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;const on=multi?F[key].includes(v):F[key]===v;return`<button type="button" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`}).join('')+(after||'');
+}
+function drawForm(){
+ grp('g-tipo',TIPOS,'tipo');
+ grp('g-sexo',SEXO,'sexo');
+ grp('g-cat',CATS[F.sexo]||[],'cat');$('g-cat').classList.toggle('hide',!CATS[F.sexo]);
+ grp('g-dien',DIEN,'dien');grp('g-cc',CC,'cc');grp('g-capa',CAPA,'capa');
+ grp('g-san',cfg.rem,'san',true,'<button type="button" class="add" data-add="rem">+ agregar</button>');
+ grp('g-hem',HEM,'hem',true);grp('g-est',EST,'est');grp('g-baja',BAJA,'baja');
+ grp('g-cua',cfg.cua,'cua',false,'<button type="button" class="add" data-add="cua">+ agregar cuadro</button>');
+ $('s-capa').classList.toggle('hide',F.sexo!=='M');
+ $('s-hem').classList.toggle('hide',F.sexo!=='H');
+ $('g-baja').classList.toggle('hide',F.est!=='Baja');
+ $('estdesc').classList.toggle('hide',F.est==='Sano');
+ $('nuevo').classList.toggle('hide',!F.nuevo);
+ const ps=prevSex();const sw=$('sexwarn');const bad=ps&&F.sexo&&F.sexo!==ps;sw.classList.toggle('hide',!bad);if(bad)sw.textContent=`Antes figuraba como ${ps==='M'?'MACHO':'HEMBRA'}. Si estaba mal anotado, guardá así y queda corregido (se anota en Observación). Si no, revisá la caravana.`;
+}
+const ORDER=['s-car','s-peso','s-sexo','s-dien','s-cc','s-capa','s-san','s-hem','s-est','s-obs','s-cua'];
+function next(fromSec){let i=ORDER.indexOf(fromSec);while(++i<ORDER.length){const s=$(ORDER[i]);if(!s.classList.contains('hide')){s.scrollIntoView({block:'start'});return}}$('go').focus()}
+
+const SINGLE={'g-tipo':'tipo','g-sexo':'sexo','g-cat':'cat','g-dien':'dien','g-cc':'cc','g-capa':'capa','g-est':'est','g-baja':'baja','g-cua':'cua'};
+const MULTI={'g-san':'san','g-hem':'hem'};
+document.querySelector('#v-carga').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!b.parentElement||b.closest('#sug'))return;const g=b.parentElement.id,sec=b.closest('.f')?.id;
+ if(b.dataset.add){ask(b.dataset.add==='rem'?'Nombre del remedio':'Nombre del cuadro',v=>{const k=b.dataset.add;if(!cfg[k].includes(v))cfg[k].push(v);if(k==='rem'){F.san.push(v);st.san=F.san.slice()}else{F.cua=v;st.cua=v}saveCfg();LS.set('sticky',st);drawForm()});return}
+ if(SINGLE[g]){const k=SINGLE[g],v=b.dataset.v,was=F[k];F[k]=(was===v&&k!=='est')?'':v;
+  if(k==='sexo'&&F.cat&&!(CATS[F.sexo]||[]).includes(F.cat))F.cat='';
+  if(k==='cua'){st.cua=F.cua;LS.set('sticky',st)}
+  drawForm();
+  if(!was&&F[k]&&!['g-sexo','g-est','g-tipo'].includes(g))next(sec);
+  if(k==='est'&&F.est!=='Sano')$('estdesc').focus();
+  return}
+ if(MULTI[g]){const k=MULTI[g],v=b.dataset.v;F[k]=F[k].includes(v)?F[k].filter(x=>x!==v):[...F[k],v];if(k==='san'){st.san=F.san.slice();LS.set('sticky',st)}drawForm()}
+});
+
+/* diálogo propio (no se puede usar prompt) */
+let askCb=null;
+function ask(lab,cb){askCb=cb;$('dlab').textContent=lab;$('dinp').value='';$('dlg').classList.remove('hide');$('dinp').focus()}
+const askOk=()=>{const v=$('dinp').value.trim();$('dinp').blur();$('dlg').classList.add('hide');const cb=askCb;askCb=null;if(v&&cb)try{cb(v)}catch(e){toast('Error: '+e.message,true)}};
+$('dok').onclick=askOk;$('dinp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();askOk()}});
+$('dno').onclick=()=>$('dlg').classList.add('hide');
+
+/* búsqueda de caravana */
+const norm=s=>String(s||'').toUpperCase().replace(/\s+/g,' ').trim();
+const dig=s=>String(s||'').replace(/\D/g,'');
+function allIds(){const s=new Map();H.forEach(a=>s.set(a.id,a));for(const r of liveRecs())if(!s.has(r.car))s.set(r.car,{id:r.car,t:r.tipo||'',s:r.sexo||'',c:r.cat||'',h:[]});return s}
+function search(q){q=norm(q);if(!q)return[];const qd=dig(q),qs=q.replace(/\s/g,'');const out=[];
+ for(const [id,a] of allIds()){const is=id.replace(/\s/g,''),idd=dig(id);let sc=0;
+  if(is===qs)sc=100;else if(qd&&idd===qd)sc=90;else if(qd&&idd.replace(/^0+/,'')===qd.replace(/^0+/,''))sc=85;else if(is.startsWith(qs))sc=70;else if(qd&&idd.endsWith(qd))sc=60;else if(qd&&idd.includes(qd))sc=40;else if(is.includes(qs))sc=30;
+  if(sc)out.push([sc,id,a])}
+ return out.sort((a,b)=>b[0]-a[0]||a[1].localeCompare(b[1])).slice(0,6)}
+function last(id){const a=HMAP.get(id);const mine=liveRecs().filter(r=>r.car===id&&r.id!==F.id).sort((x,y)=>(x.fecha+x.t).localeCompare(y.fecha+y.t));return{a,mine,lr:mine[mine.length-1]}}
+function sugText(id,a){const {lr}=last(id);if(lr)return`${lr.sexo||''} ${lr.cat||''} · ${lr.peso?lr.peso+' kg':''} ${dmy(lr.fecha)}`;return`${a.t||''} ${a.s||''} ${a.c||''} ${a.up?'· '+a.up+' kg '+a.uf:''}`}
+$('car').addEventListener('input',()=>{F.car='';F.nuevo=false;$('info').innerHTML='';drawForm();const q=$('car').value;const r=search(q);
+ $('sug').innerHTML=r.map(([,id,a])=>`<button type="button" data-id="${esc(id)}">${esc(id)}<span>${esc(sugText(id,a))}</span></button>`).join('')+(norm(q)&&!(r[0]&&r[0][0]>=100)?`<button type="button" class="new" data-new="1">+ Caravana nueva: ${esc(norm(q))}<span>no está cargada</span></button>`:'')});
+$('car').addEventListener('blur',()=>setTimeout(()=>{if(!F.car&&norm($('car').value)&&document.activeElement?.closest?.('#sug')==null)resolveCar()},250));
+$('car').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('sug').querySelector('button');if(f)f.click()}});
+$('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new)pick(norm($('car').value),true);else pick(b.dataset.id,false)});
+function prevSex(){if(!F.car)return'';const {a,lr}=last(F.car);const x=lr?.sexo||a?.s||'';return['M','H'].includes(x)?x:''}
+function resolveCar(){if(F.car)return true;const q=norm($('car').value);if(!q)return false;const r=search(q);if(r[0]&&r[0][0]>=85)pick(r[0][1],false,true);else pick(q,true,true);return true}
+function pick(id,nuevo,quiet){F.car=id;F.nuevo=nuevo;$('car').value=id;$('sug').innerHTML='';
+ const {a,mine,lr}=last(id);
+ if(!F.id){if(lr){F.sexo=lr.sexo||'';F.cat=lr.cat||'';F.capa=lr.capa==='Capado hoy'?'Ya estaba capado':(lr.capa||'')}else if(a){F.sexo=['M','H'].includes(a.s)?a.s:'';let c=(a.c||'').toLowerCase();if(c==='ternero'&&F.sexo==='H')c='ternera';if(!F.sexo){if(CATS.M.some(x=>x.toLowerCase()===c))F.sexo='M';else if(CATS.H.some(x=>x.toLowerCase()===c))F.sexo='H'}F.cat=(CATS[F.sexo]||[]).find(x=>x.toLowerCase()===c)||''}}
+ showInfo(id);drawForm();if(!quiet){$('peso').focus();next('s-car')}}
+function showInfo(id){const {a,mine,lr}=last(id);let h='';
+ const dupHoy=mine.filter(r=>r.fecha===F.fecha);
+ if(F.nuevo)h+=`<div class="card"><b>${esc(id)}</b> · animal nuevo, no figura en el histórico.</div>`;
+ else{const lp=lr&&lr.peso?[lr.peso,lr.fecha]:(a&&a.up?[a.up,toIso(a.uf)]:null);
+  h+=`<div class="card"><b>${esc(id)}</b> · ${esc([lr?.sexo||a?.s,lr?.cat||a?.c,a?.t].filter(Boolean).join(' · '))}<br>`+
+  (lp?`Último peso: <b>${esc(lp[0])} kg</b> (${esc(dmy(lp[1]))})`:'Sin peso anterior')+
+  (lr?`<br>Última pasada: ${esc(dmy(lr.fecha))}${lr.cua?' → '+esc(lr.cua):''}${lr.dien?' · '+esc(lr.dien):''}${lr.cc?' · CC '+esc(lr.cc):''}`:(a?.uv?`<br>Visto por última vez: ${esc(a.uv)} (histórico)`:''))+`</div>`;}
+ if(dupHoy.length)h+=`<div class="al">Ya pasó en esta jornada (${dupHoy.map(r=>esc(r.peso?r.peso+' kg':'sin peso')).join(', ')}). ¿Es otro animal con la misma caravana?</div>`;
+ const als=mine.filter(r=>r.alerta).slice(-2);als.forEach(r=>h+=`<div class="al">Alerta del ${esc(dmy(r.fecha))}: ${esc(r.alerta)}</div>`);
+ if(lr&&lr.est==='Enfermo')h+=`<div class="al">La última vez estaba enferma/o: ${esc(lr.estdesc||'sin descripción')}</div>`;
+ if(lr&&lr.est==='Baja')h+=`<div class="al">Figura dada de baja (${esc(lr.baja||'')}) el ${esc(dmy(lr.fecha))}.</div>`;
+ if(a){if(a.b)a.b.forEach(x=>h+=`<div class="al">Histórico: ${esc(x)}</div>`);
+  if(!lr&&a.o)h+=`<div class="du">Nota histórica: ${esc(a.o)}</div>`;
+  if(!lr&&a.d)h+=`<div class="du"><b style="font-size:15px">Duda del histórico, confirmala hoy:</b><br>${a.d.map(esc).join('<br>')}</div>`;}
+ if(/^7\d{3}$/.test(id)&&!lr)h+=`<div class="du">Serie 7100-7114 (terneros 12/6): anotá en Observación de qué color/tipo es la caravana.</div>`;
+ $('info').innerHTML=h}
+$('peso').addEventListener('input',()=>{const v=$('peso').value.replace(/\D/g,'');if(v!==$('peso').value)$('peso').value=v;F.peso=v;
+ const {a,lr}=last(F.car);const lp=lr&&lr.peso?+lr.peso:(a&&a.up?+a.up:0);$('pdiff').textContent=v&&lp?`${+v-lp>=0?'+':''}${+v-lp} kg desde la última pesada`:''});
+$('peso').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('peso').blur();next('s-peso')}});
+['excar','estdesc','obs','alerta'].forEach(i=>$(i).addEventListener('input',()=>F[i]=$(i).value));
+$('fecha').addEventListener('change',()=>{F.fecha=$('fecha').value||today();if(F.car)showInfo(F.car);drawCount()});
+
+/* guardar */
+$('go').onclick=()=>{
+ if(!resolveCar()){toast('Falta la caravana',true);window.scrollTo({top:0});$('car').focus();return}
+ const old=F.id&&recs.get(F.id);const ps=prevSex();if(ps&&F.sexo&&F.sexo!==ps&&!/sexo corregido/.test(F.obs))F.obs=(F.obs?F.obs+' · ':'')+`sexo corregido (antes ${ps})`;
+ const r={id:F.id||uid(),fecha:$('fecha').value||today(),t:old?old.t:new Date().toTimeString().slice(0,5),car:F.car,nuevo:F.nuevo,tipo:F.tipo,excar:F.excar.trim(),peso:F.peso?+F.peso:'',sexo:F.sexo,cat:F.cat,dien:F.dien,cc:F.cc,capa:F.sexo==='H'?'':F.capa,san:F.san.slice(),hem:F.sexo==='M'?[]:F.hem.slice(),est:F.est,baja:F.est==='Baja'?F.baja:'',estdesc:F.est==='Sano'?'':F.estdesc.trim(),obs:F.obs.trim(),alerta:F.alerta.trim(),cua:F.cua,u:Date.now()};
+ put(r);toast(`${old?'Corregido':'Guardado'}: ${r.car}${r.peso?' · '+r.peso+' kg':''}${r.cua?' → '+r.cua:''}`);
+ resetForm();window.scrollTo({top:0});$('car').focus();
+};
+$('clr').onclick=()=>{resetForm();window.scrollTo({top:0});$('car').focus()};
+
+function put(r){recs.set(r.id,r);pend.add(r.id);persist();renderAll();flush()}
+function persist(){LS.set('recs',Object.fromEntries(recs));LS.set('pend',[...pend])}
+const liveRecs=()=>[...recs.values()].filter(r=>!r.borrado);
+
+/* nube = planilla de Google (Apps Script) */
+let flushing=false,lastOk=LS.get('lastOk',0);
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const surl=()=>LS.get('url','');
+const fromIso=dmy;
+function recToRow(r){return{...Object.fromEntries(COLS.map((c,i)=>[c,rowOf(r)[i]??''])),ID:r.id,Actualizado:r.u,Borrado:r.borrado?'sí':''}}
+function rowToRec(o){const sp=x=>String(x||'').split(' + ').map(t=>t.trim()).filter(Boolean);return{id:String(o.ID),fecha:toIso(String(o['Fecha']))||String(o['Fecha']),t:String(o['Hora']||''),car:String(o['Caravana']||''),nuevo:o['Caravana nueva']==='sí',tipo:o['Color caravana']||'',excar:o['Caravana anterior']||'',peso:o['Peso']===''?'':+o['Peso'],sexo:o['Sexo']||'',cat:o['Categoría']||'',dien:o['Dientes']||'',cc:String(o['CC']||''),capa:o['Capado']||'',san:sp(o['Sanidad']),hem:sp(o['Hembra']),est:o['Estado']||'Sano',baja:o['Motivo baja']||'',estdesc:o['Descripción estado']||'',obs:o['Observación']||'',alerta:o['Alerta']||'',cua:o['Largado a']||'',u:+o['Actualizado']||0,borrado:o['Borrado']==='sí'}}
+function histFromRows(rows){const sp=x=>String(x||'').split(' | ').map(t=>t.trim()).filter(Boolean);
+ return rows.filter(o=>o['Caravana']).map(o=>{const a={id:String(o['Caravana']),t:o['Color']||'',s:o['Sexo']||'',c:o['Categoría']||'',uv:String(o['Última vez']||''),up:o['Último peso']===''?null:o['Último peso'],uf:String(o['Fecha último peso']||''),o:o['Observaciones']||'',
+  h:sp(o['Pesadas']).map(x=>{const m=/^(\S+):\s*(.*)$/.exec(x)||[0,'',x];const pm=/(\d+)\s*kg/.exec(m[2]);return{f:m[1],p:pm?+pm[1]:'',o:m[2].replace(/^\d+\s*kg\s*·?\s*/,'')}})};
+  const d=sp(o['Dudas']),b=sp(o['Bajas']);if(d.length)a.d=d;if(b.length)a.b=b;return a})}
+async function call(body){const u=surl();if(!u)throw new Error('sin link');
+ const r=await tmo(fetch(u,body?{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'}}:{}),25000);
+ const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
+async function pull(){if(!surl()||!navigator.onLine)return;try{const j=await call();
+  if(j.hist&&j.hist.length){LS.set('hist',j.hist);setHist(histFromRows(j.hist))}
+  if(j.ajustes&&(j.ajustes.u||0)>(cfg.u||0)){cfg={rem:j.ajustes.rem,cua:j.ajustes.cua,u:j.ajustes.u};LS.set('cfg',cfg);drawForm()}
+  let ch=false;for(const o of j.registros||[]){const r=rowToRec(o);const l=recs.get(r.id);if(pend.has(r.id)&&l&&(l.u||0)>=r.u)continue;if(!l||r.u>(l.u||0)){recs.set(r.id,r);ch=true}}
+  if(ch){persist();renderAll()}lastOk=Date.now();LS.set('lastOk',lastOk)}catch(e){}syncLbl()}
+async function flush(){if(flushing||!pend.size||!surl()||!navigator.onLine){syncLbl();return}flushing=true;
+ const ids=[...pend].slice(0,200);
+ try{await call({accion:'guardar',registros:ids.map(id=>recToRow(recs.get(id))).filter(Boolean)});ids.forEach(i=>pend.delete(i));lastOk=Date.now();LS.set('lastOk',lastOk)}catch(e){}
+ persist();flushing=false;syncLbl();if(pend.size&&ids.length===200)flush()}
+async function saveCfg(){cfg.u=Date.now();LS.set('cfg',cfg);if(surl()&&navigator.onLine){try{await call({accion:'ajustes',ajustes:{rem:cfg.rem,cua:cfg.cua,u:cfg.u}})}catch(e){}}}
+function syncLbl(){$('sync').textContent=!surl()?'Sin planilla conectada':pend.size?`${pend.size} sin subir`:'Todo en la planilla'}
+setInterval(()=>{if(pend.size)flush()},20000);
+addEventListener('online',()=>{flush();pull()});
+function setHist(a){H=a;HMAP=new Map(H.map(x=>[x.id,x]));renderAll()}
+/* jornada */
+function drawCount(){const f=$('fecha').value||today();const n=liveRecs().filter(r=>r.fecha===f).length;$('cnt').textContent=`${n} hoy`}
+function sumRec(r){return[r.sexo,r.cat,r.dien,r.cc?'CC '+r.cc:'',r.capa,(r.san||[]).join(', '),(r.hem||[]).join(', '),r.est!=='Sano'?r.est+(r.baja?' ('+r.baja+')':'')+(r.estdesc?': '+r.estdesc:''):'',r.obs,r.alerta?'⚑ '+r.alerta:''].filter(Boolean).join(' · ')}
+function renderJ(){const f=$('fecha').value||today();const L=liveRecs().filter(r=>r.fecha===f).sort((a,b)=>(b.t+b.u).localeCompare(a.t+a.u));
+ $('jtit').textContent=`Jornada del ${dmy(f)} (cambiá la fecha en Carga para ver otra)`;
+ const pes=L.filter(r=>r.peso);const prom=pes.length?Math.round(pes.reduce((s,r)=>s+r.peso,0)/pes.length):0;
+ $('jkp').innerHTML=`<div><span class="big">${L.length}</span><br><small>animales</small></div><div><span class="big">${prom||'—'}</span><br><small>kg promedio</small></div><div><span class="big">${L.filter(r=>r.nuevo).length}</span><br><small>caravanas nuevas</small></div><div><span class="big">${L.filter(r=>r.est!=='Sano').length}</span><br><small>enfermos o bajas</small></div>`;
+ $('jrows').innerHTML=L.length?L.map(r=>`<div class="row" data-id="${esc(r.id)}"><span>${esc(r.t)}</span><div><b>${esc(r.car)}</b> ${r.peso?esc(r.peso)+' kg':''} ${r.cua?'→ '+esc(r.cua):''}<small>${esc(sumRec(r))}</small></div><div style="display:flex;gap:6px"><button data-ed="1">Editar</button><button class="del" data-del="1">Borrar</button></div></div>`).join(''):'<p class="n">Todavía no cargaste animales en esta fecha.</p>'}
+$('jrows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.row').dataset.id;const r=recs.get(id);if(!r)return;
+ if(b.dataset.ed){F={...r,san:[...(r.san||[])],hem:[...(r.hem||[])],peso:r.peso?String(r.peso):''};['car','excar','peso','estdesc','obs','alerta'].forEach(i=>$(i).value=F[i]||'');$('fecha').value=r.fecha;$('editing').textContent='Editando '+r.car;$('editing').classList.remove('hide');$('go').textContent='Guardar corrección';showInfo(r.car);drawForm();show('carga');window.scrollTo({top:0})}
+ if(b.dataset.del){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='¿Seguro?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Borrar'},4000);return}put({...r,borrado:true,u:Date.now()});toast('Borrado '+r.car)}});
+
+/* stock */
+function stockNow(){const lastBy=new Map();for(const r of liveRecs()){const p=lastBy.get(r.car);if(!p||(r.fecha+r.t)>(p.fecha+p.t))lastBy.set(r.car,r)}return lastBy}
+function renderS(){const lb=stockNow();const vivos=[...lb.values()].filter(r=>r.est!=='Baja');const bajas=[...lb.values()].filter(r=>r.est==='Baja');
+ const by={};vivos.forEach(r=>{const k=r.cua||'Sin cuadro';(by[k]=by[k]||[]).push(r)});
+ const max=Math.max(1,...Object.values(by).map(x=>x.length));
+ const sinApp=H.filter(a=>!lb.has(a.id)&&!a.b);
+ $('skp').innerHTML=`<div><span class="big">${vivos.length}</span><br><small>en stock (pasaron por la app)</small></div><div><span class="big">${bajas.length}</span><br><small>bajas cargadas</small></div><div><span class="big">${sinApp.length}</span><br><small>solo en el histórico</small></div>`;
+ $('scua').innerHTML=Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const c={};L.forEach(r=>{const x=r.cat||r.sexo||'s/d';c[x]=(c[x]||0)+1});return`<div class="cu"><b>${esc(k)}</b>: ${L.length} <small style="color:var(--mut)">(${esc(Object.entries(c).map(([a,n])=>n+' '+a).join(', '))})</small><div class="lbar" style="width:${L.length/max*100}%"></div></div>`}).join(''):'<p class="n">Se arma solo cuando cargues animales con "Largar a".</p>';
+ $('snov').textContent=sinApp.length?`${sinApp.length} caravanas del histórico todavía no se vieron: `+sinApp.map(a=>a.id+(a.uv?' ('+a.uv+')':'')).join(', '):'Ninguna.'}
+
+/* ficha */
+$('acar').addEventListener('input',()=>{const r=search($('acar').value);$('asug').innerHTML=r.map(([,id,a])=>`<button type="button" class="b" data-id="${esc(id)}" style="text-align:left">${esc(id)} <small style="color:var(--mut)">${esc(sugText(id,a))}</small></button>`).join('')});
+$('asug').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ficha(b.dataset.id)});
+function ficha(id){$('asug').innerHTML='';$('acar').value=id;const a=HMAP.get(id);const mine=liveRecs().filter(r=>r.car===id).sort((x,y)=>(x.fecha+x.t).localeCompare(y.fecha+y.t));
+ const rows=[...(a?a.h:[]).map(h=>({f:toIso(h.f)||h.f,p:h.p||'',d:[h.c,h.k,h.s,h.o].filter(Boolean).join(' · '),src:'histórico'})),...mine.map(r=>({f:r.fecha,p:r.peso,d:sumRec(r)+(r.cua?' · → '+r.cua:''),src:'app'}))].sort((x,y)=>String(x.f).localeCompare(String(y.f)));
+ $('aout').innerHTML=`<h2 style="font-size:30px;margin:8px 0">${esc(id)}</h2><p class="n">${esc([a?.t,a?.s,a?.c].filter(Boolean).join(' · '))}</p>`+(a?.b?a.b.map(x=>`<div class="al">${esc(x)}</div>`).join(''):'')+(a?.d?`<div class="du">${a.d.map(esc).join('<br>')}</div>`:'')+
+ `<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Fecha</th><th>Peso</th><th>Detalle</th><th>Origen</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dmy(r.f)||r.f)}</td><td>${esc(r.p)}</td><td>${esc(r.d)}</td><td>${esc(r.src)}</td></tr>`).join('')}</tbody></table></div>`}
+
+/* planilla */
+const COLS=['Fecha','Hora','Caravana','Caravana nueva','Color caravana','Caravana anterior','Peso','Sexo','Categoría','Dientes','CC','Capado','Sanidad','Hembra','Estado','Motivo baja','Descripción estado','Observación','Alerta','Largado a'];
+function rowOf(r){return[dmy(r.fecha),r.t,r.car,r.nuevo?'sí':'',r.tipo,r.excar,r.peso,r.sexo,r.cat,r.dien,r.cc,r.capa,(r.san||[]).join(' + '),(r.hem||[]).join(' + '),r.est,r.baja,r.estdesc,r.obs,r.alerta,r.cua]}
+function expRows(){const f=$('fecha').value||today();return liveRecs().filter(r=>expMode==='todo'||r.fecha===f).sort((a,b)=>(a.fecha+a.t).localeCompare(b.fecha+b.t))}
+function renderD(){const L=expRows();$('tsv').value=[COLS,...L.map(rowOf)].map(x=>x.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+ $('g-rmrem').innerHTML=cfg.rem.map(x=>`<button type="button" data-rm="rem" data-v="${esc(x)}">✕ ${esc(x)}</button>`).join('');
+ $('g-rmcua').innerHTML=cfg.cua.map(x=>`<button type="button" data-rm="cua" data-v="${esc(x)}">✕ ${esc(x)}</button>`).join('');
+ $('dinfo').textContent=`${liveRecs().length} registros en el teléfono · ${H.length} caravanas en el histórico${lastOk?' · última sincronización '+new Date(lastOk).toLocaleString('es-AR'):''}.`;
+ [...$('g-exp').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===expMode))}
+$('g-exp').onclick=e=>{const b=e.target.closest('button');if(b){expMode=b.dataset.x;renderD()}};
+document.querySelector('#v-datos').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;if(!b.classList.contains('arm')){b.classList.add('arm');b.setAttribute('aria-pressed','true');b.textContent='¿Sacar '+b.dataset.v+'?';return}
+ const k=b.dataset.rm;cfg[k]=cfg[k].filter(x=>x!==b.dataset.v);if(k==='rem'){st.san=st.san.filter(x=>x!==b.dataset.v);F.san=F.san.filter(x=>x!==b.dataset.v)}else if(st.cua===b.dataset.v){st.cua='';F.cua=''}LS.set('sticky',st);saveCfg();drawForm();renderD()});
+$('bcopy').onclick=async()=>{const t=$('tsv').value;try{await navigator.clipboard.writeText(t);toast('Copiado: pegalo en la planilla')}catch(e){$('tsv').focus();$('tsv').select();toast('Seleccioné el texto: tocá Copiar en el teléfono')}};
+$('bdown').onclick=()=>{const L=expRows();const csv=[COLS,...L.map(rowOf)].map(x=>x.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download=`manga_${expMode==='todo'?'todo':($('fecha').value||today())}.csv`;document.body.appendChild(a);a.click();a.remove()};
+
+/* vistas */
+function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$('save').classList.toggle('hide',v!=='carga');renderAll()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+function renderAll(){drawCount();const v=document.querySelector('section.v.on').id;if(v==='v-jornada')renderJ();if(v==='v-stock')renderS();if(v==='v-datos')renderD()}
+let tt;function toast(m,err){$('toast').textContent=m;$('toast').classList.toggle('e',!!err);$('toast').classList.add('s');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('s'),2600)}
+
+
+/* arranque */
+addEventListener('error',e=>toast('Error: '+(e.message||''),true));
+$('fecha').value=today();
+resetForm();
+{const hs=LS.get('hist',null);if(hs)setHist(histFromRows(hs))}
+$('surl').value=surl();
+$('bsurl').onclick=async()=>{const u=$('surl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('Ese link no es de un script de Google',true);return}LS.set('url',u);lastOk=0;$('sinfo').textContent='Probando…';await pull();await flush();$('sinfo').textContent=lastOk?`Conectada. Histórico: ${H.length} caravanas.`:'No pude conectar. Revisá el link y que haya señal.';syncLbl()};
+syncLbl();pull().then(flush);
+try{navigator.storage?.persist?.()}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
